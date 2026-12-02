@@ -1,10 +1,10 @@
-### **集成电路创新创业大赛**  
-**2025 til now**  
+### Tapeouts
+- **Towards reliable and fault tolerant application CNN accelerator**  
+responsible for cpu core and soc control design and verification
 
-Participated in the competition to design a CPU based on RV32I ISA.  
-The CPU includes 5 stage pipeline, single issue, in order execution.
+### ysyx
+Accomplished stage C, and designed a in-order 5-stage pipeline RV32IMCF cpu core with TCMS and corresponding software modeling. Synthesis results show a 1.5GHz frequecy under TSMC28 CMOS tech, and a resource usage close to Rocket Core with same pipeline architecture configuration under Zynq7020 synthesis.
 
-#### Key Contributions:  
-- Responsible for all RTL design
-- Have improvements on branch and jump instructions' performance, which is quicker one cycle time than tradition design
+### Intern
+- to be continued
 
