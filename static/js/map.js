@@ -75,10 +75,13 @@ async function initWorldMap() {
   if (!countries) return;
 
   const data = [];
-  for (const { properties: { name, code } } of world.features) {
+  for (const { properties: { name, code, additionalVisitCodes = [] } } of world.features) {
     if (!code) continue;
-    const value = countries[code] ?? 0;
-    if (!Number.isSafeInteger(value) || value < 0) continue;
+    let value = 0;
+    for (const visitCode of [code, ...additionalVisitCodes]) {
+      const visitsFromCode = countries[visitCode];
+      if (Number.isSafeInteger(visitsFromCode) && visitsFromCode > 0) value += visitsFromCode;
+    }
     countryCounts.set(name, value);
     if (value > 0) data.push({ name, value });
   }

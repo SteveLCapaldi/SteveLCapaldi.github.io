@@ -73,6 +73,8 @@ Fire up a browser and go to `https://<username>.github.io`
 
 The base map loads from this repository and works on GitHub Pages without a statistics service. It uses [Natural Earth 1:110m country boundaries](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/) (v5.1.2, public domain) and [Apache ECharts 5.6.0](https://github.com/apache/echarts/releases/tag/5.6.0).
 
+The map groups mainland China and Taiwan under a single China region and combines their page view counts.
+
 To enable site-wide page view totals and country shading:
 
 1. With Node.js and npm installed, sign in to your Cloudflare account and deploy the Worker from the repository root:
