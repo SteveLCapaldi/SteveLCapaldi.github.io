@@ -87,7 +87,7 @@ To enable site-wide page view totals and country shading:
 2. In `index.html`, set `data-visits-api` on the visitor map section to the Worker URL printed by Wrangler, followed by `/visits`.
 3. Publish the updated `index.html` to GitHub Pages. Reload the published homepage to confirm the total increases.
 
-The Worker counts page views from the time it is connected. It stores only counts grouped by country code. Views without a known or mapped country still count toward the total.
+The Worker counts page views by country code. Views without a known or mapped country still count toward the total. If Cloudflare provides a city, the map can also show an approximate dot. The Worker keeps one record per city and region within each country and returns up to 300 recently added cities. It does not store IP addresses or per-city counts. City dots are available only for visits recorded after the feature is enabled.
 
 ## License
 本项目基于 MIT 许可协议，你可以自由使用和修改此模板。 Yixin Huang 2025年2月7号

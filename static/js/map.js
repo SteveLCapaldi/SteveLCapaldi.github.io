@@ -21,7 +21,7 @@ async function loadVisitStats(endpoint, count) {
       throw new Error('Invalid visit statistics');
     }
     count.textContent = stats.total.toLocaleString();
-    return stats.countries;
+    return stats;
   } catch (error) {
     count.textContent = 'Unavailable';
     console.warn('Visitor statistics could not be loaded:', error);
@@ -33,6 +33,7 @@ async function initWorldMap() {
   const section = document.getElementById('map');
   const container = document.getElementById('world-map');
   const status = document.getElementById('map-status');
+  const cityNote = document.getElementById('map-city-note');
   const count = document.getElementById('visit-count');
   const visits = loadVisitStats(section.dataset.visitsApi.trim(), count);
 
@@ -48,17 +49,29 @@ async function initWorldMap() {
       tooltip: {
         trigger: 'item',
         renderMode: 'richText',
-        formatter: ({ name }) => countryCounts.has(name)
+        formatter: ({ name, seriesId }) => seriesId !== 'cities' && countryCounts.has(name)
           ? `${name}\nVisits: ${countryCounts.get(name).toLocaleString()}`
           : name
       },
-      series: [{
-        id: 'visits',
-        type: 'map',
+      geo: {
         map: 'visitor-world',
         roam: true,
+        tooltip: { show: true },
         itemStyle: { areaColor: '#e3e8f3', borderColor: '#8997b8' }
-      }]
+      },
+      series: [
+        { id: 'visits', type: 'map', geoIndex: 0 },
+        {
+          id: 'cities',
+          type: 'scatter',
+          coordinateSystem: 'geo',
+          geoIndex: 0,
+          symbolSize: 8,
+          z: 3,
+          itemStyle: { color: '#96204d', borderColor: '#fff', borderWidth: 1, opacity: 1 },
+          data: []
+        }
+      ]
     });
     const resize = new ResizeObserver(() => chart.resize());
     resize.observe(container);
@@ -71,8 +84,9 @@ async function initWorldMap() {
     return;
   }
 
-  const countries = await visits;
-  if (!countries) return;
+  const stats = await visits;
+  if (!stats) return;
+  const { countries } = stats;
 
   const data = [];
   for (const { properties: { name, code, additionalVisitCodes = [] } } of world.features) {
@@ -86,19 +100,32 @@ async function initWorldMap() {
     if (value > 0) data.push({ name, value });
   }
 
-  if (data.length > 0) {
-    chart.setOption({
+  const cities = [];
+  for (const city of Array.isArray(stats.cities) ? stats.cities : []) {
+    if (typeof city?.name !== 'string' || !city.name.trim() ||
+        !Number.isFinite(city.longitude) || Math.abs(city.longitude) > 180 ||
+        !Number.isFinite(city.latitude) || Math.abs(city.latitude) > 90) continue;
+    const name = city.name.trim();
+    const region = typeof city.region === 'string' ? city.region.trim() : '';
+    const label = region && region.toLowerCase() !== name.toLowerCase() ? `${name}, ${region}` : name;
+    cities.push({ name: label, value: [city.longitude, city.latitude] });
+  }
+
+  chart.setOption({
+    ...(data.length > 0 && {
       visualMap: {
+        seriesIndex: 0,
         min: 0,
         max: Math.max(...data.map(({ value }) => value)),
         left: 0,
         bottom: 0,
         inRange: { color: ['#c9ddf8', '#2156ad'] },
         outOfRange: { color: '#e3e8f3' }
-      },
-      series: [{ id: 'visits', data }]
-    });
-  }
+      }
+    }),
+    series: [{ id: 'visits', data }, { id: 'cities', data: cities }]
+  });
+  if (cityNote) cityNote.hidden = cities.length === 0;
 }
 
 initWorldMap();
