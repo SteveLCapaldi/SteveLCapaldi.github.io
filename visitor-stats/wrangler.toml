@@ -1,0 +1,15 @@
+name = "stevelcapaldi-visitor-stats"
+main = "index.js"
+compatibility_date = "2026-06-01"
+workers_dev = true
+
+[vars]
+SITE_ORIGIN = "https://stevelcapaldi.github.io"
+
+[[durable_objects.bindings]]
+name = "VISITOR_COUNTER"
+class_name = "VisitorCounter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VisitorCounter"]

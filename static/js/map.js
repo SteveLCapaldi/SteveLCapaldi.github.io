@@ -1,72 +1,100 @@
-// ======= ECharts 世界地图 + CountAPI 示例 =======
-async function initWorldMap() {
-  const chart = echarts.init(document.getElementById('world-map'));
-
-  // 获取世界地图数据
-  const worldData = await fetch('https://fastly.jsdelivr.net/npm/echarts@5/map/json/world.json')
-    .then(res => res.json());
-  echarts.registerMap('world', worldData);
-
-  // 从 localStorage 读取国家访问数据
-  let countryVisits = JSON.parse(localStorage.getItem('countryVisits') || '{}');
-
-  // 获取用户 IP 来源国家
+async function fetchMapJson(url, options = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
   try {
-    const res = await fetch('https://ipapi.co/json/');
-    const data = await res.json();
-    const country = data.country_name;
-    if (country) {
-      countryVisits[country] = (countryVisits[country] || 0) + 1;
-      localStorage.setItem('countryVisits', JSON.stringify(countryVisits));
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function loadVisitStats(endpoint, count) {
+  if (!endpoint) return null;
+
+  count.textContent = 'Loading...';
+  try {
+    const stats = await fetchMapJson(endpoint, { method: 'POST', credentials: 'omit' });
+    if (!Number.isSafeInteger(stats?.total) || stats.total < 0 ||
+        !stats.countries || typeof stats.countries !== 'object' || Array.isArray(stats.countries)) {
+      throw new Error('Invalid visit statistics');
     }
-  } catch (err) {
-    console.warn('Failed to get IP location:', err);
+    count.textContent = stats.total.toLocaleString();
+    return stats.countries;
+  } catch (error) {
+    count.textContent = 'Unavailable';
+    console.warn('Visitor statistics could not be loaded:', error);
+    return null;
+  }
+}
+
+async function initWorldMap() {
+  const section = document.getElementById('map');
+  const container = document.getElementById('world-map');
+  const status = document.getElementById('map-status');
+  const count = document.getElementById('visit-count');
+  const visits = loadVisitStats(section.dataset.visitsApi.trim(), count);
+
+  let chart;
+  let world;
+  const countryCounts = new Map();
+  try {
+    if (!window.echarts) throw new Error('ECharts is unavailable');
+    world = await fetchMapJson('static/assets/maps/world.geojson');
+    window.echarts.registerMap('visitor-world', world);
+    chart = window.echarts.init(container);
+    chart.setOption({
+      tooltip: {
+        trigger: 'item',
+        renderMode: 'richText',
+        formatter: ({ name }) => countryCounts.has(name)
+          ? `${name}\nVisits: ${countryCounts.get(name).toLocaleString()}`
+          : name
+      },
+      series: [{
+        id: 'visits',
+        type: 'map',
+        map: 'visitor-world',
+        roam: true,
+        itemStyle: { areaColor: '#e3e8f3', borderColor: '#8997b8' }
+      }]
+    });
+    const resize = new ResizeObserver(() => chart.resize());
+    resize.observe(container);
+  } catch (error) {
+    chart?.dispose();
+    container.hidden = true;
+    status.textContent = 'The visitor map could not be loaded.';
+    status.hidden = false;
+    console.warn('Visitor map could not be loaded:', error);
+    return;
   }
 
-  // 转换成 ECharts 数据格式
-  const mapData = Object.entries(countryVisits).map(([country, value]) => ({
-    name: country,
-    value
-  }));
+  const countries = await visits;
+  if (!countries) return;
 
-  // 渲染地图
-  const option = {
-    tooltip: {
-      trigger: 'item',
-      formatter: '{b}<br/>Visits: {c}'
-    },
-    visualMap: {
-      min: 0,
-      max: Math.max(...mapData.map(m => m.value), 10),
-      text: ['High', 'Low'],
-      left: 'left',
-      bottom: 10,
-      calculable: true,
-      inRange: { color: ['#e0ffff', '#006edd'] }
-    },
-    series: [
-      {
-        name: 'Visits by Country',
-        type: 'map',
-        map: 'world',
-        roam: true,
-        emphasis: { label: { show: true } },
-        data: mapData
-      }
-    ]
-  };
+  const data = [];
+  for (const { properties: { name, code } } of world.features) {
+    if (!code) continue;
+    const value = countries[code] ?? 0;
+    if (!Number.isSafeInteger(value) || value < 0) continue;
+    countryCounts.set(name, value);
+    if (value > 0) data.push({ name, value });
+  }
 
-  chart.setOption(option);
-
-  // ======= 总访问次数计数 =======
-  const counterURL = 'https://api.countapi.xyz/hit/stevelcapaldi.github.io/visits';
-  try {
-    const res = await fetch(counterURL);
-    const data = await res.json();
-    document.getElementById('visit-count').textContent = data.value;
-  } catch (err) {
-    console.error('Failed to load visit count:', err);
-    document.getElementById('visit-count').textContent = 'Error';
+  if (data.length > 0) {
+    chart.setOption({
+      visualMap: {
+        min: 0,
+        max: Math.max(...data.map(({ value }) => value)),
+        left: 0,
+        bottom: 0,
+        inRange: { color: ['#c9ddf8', '#2156ad'] },
+        outOfRange: { color: '#e3e8f3' }
+      },
+      series: [{ id: 'visits', data }]
+    });
   }
 }
 

@@ -175,15 +175,16 @@
     <!-- Publications  -->
     
     <!-- World Map Section -->
-    <section class="bg-gradient-primary-to-secondary-light mt5 md5" id="map">
+    <section class="bg-gradient-primary-to-secondary-light mt5 md5" id="map" data-visits-api="">
         <div class="container px-5">
             <header>
                 <h2 id="map-subtitle"><i class="bi bi-globe"></i> VISITOR MAP</h2>
             </header>
-            <div id="world-map" style="width: 100%; height: 500px; margin-top: 20px;"></div>
-            <div id="visit-info" style="text-align:center; margin-top: 10px; font-size: 1.1em;">
-                🌍 Total Visits: <span id="visit-count">Loading...</span>
-            </div>
+            <div id="world-map" style="width: 100%; height: clamp(220px, 45vw, 500px); margin-top: 20px;"></div>
+            <p id="map-status" class="text-center" role="status" hidden></p>
+            <p id="visit-info" class="text-center mt-2 mb-0" aria-live="polite">
+                Total Visits: <span id="visit-count">Unavailable</span>
+            </p>
         </div>
     </section>
 
@@ -201,8 +202,8 @@
     </footer>
     
     <!-- ECharts and Map Script -->
-    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
-    <script src="static/js/map.js"></script>
+    <script src="static/vendor/echarts/echarts.min.js" defer></script>
+    <script src="static/js/map.js" defer></script>
 </body>
 
 </html>

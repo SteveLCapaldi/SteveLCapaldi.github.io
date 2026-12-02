@@ -69,6 +69,24 @@ Fire up a browser and go to `https://<username>.github.io`
 
 
 
+## Visitor map
+
+The base map loads from this repository and works on GitHub Pages without a statistics service. It uses [Natural Earth 1:110m country boundaries](https://www.naturalearthdata.com/downloads/110m-cultural-vectors/) (v5.1.2, public domain) and [Apache ECharts 5.6.0](https://github.com/apache/echarts/releases/tag/5.6.0).
+
+To enable site-wide page view totals and country shading:
+
+1. With Node.js and npm installed, sign in to your Cloudflare account and deploy the Worker from the repository root:
+
+   ```powershell
+   npx wrangler login
+   npx wrangler deploy --config visitor-stats/wrangler.toml
+   ```
+
+2. In `index.html`, set `data-visits-api` on the visitor map section to the Worker URL printed by Wrangler, followed by `/visits`.
+3. Publish the updated `index.html` to GitHub Pages. Reload the published homepage to confirm the total increases.
+
+The Worker counts page views from the time it is connected. It stores only counts grouped by country code. Views without a known or mapped country still count toward the total.
+
 ## License
 本项目基于 MIT 许可协议，你可以自由使用和修改此模板。 Yixin Huang 2025年2月7号
 
